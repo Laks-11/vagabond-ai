@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vagabond AI | Modern Travel Planner & Collaborative Itinerary Assistant</title>
+  
+  <!-- CSS Stylesheets -->
+  <link rel="stylesheet" href="css/style.css">
+  
+  <!-- Leaflet Map CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+  
+  <div class="app-container">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar glass">
+      <div class="logo">
+        <i data-lucide="compass"></i>
+        <span>Vagabond AI</span>
+      </div>
+      
+      <ul class="nav-links">
+        <li class="nav-item active" id="nav-dash">
+          <a href="#" onclick="app.showView('dashboard'); return false;">
+            <i data-lucide="layout-dashboard"></i>
+            <span>Dashboard</span>
+          </a>
+        </li>
+        <li class="nav-item" id="nav-create-trip">
+          <a href="#" onclick="app.openWizard(); return false;">
+            <i data-lucide="plus-circle"></i>
+            <span>Plan New Trip</span>
+          </a>
+        </li>
+        <li class="nav-item" id="nav-active-trip" style="display: none;">
+          <a href="#" onclick="app.showView('trip-detail'); return false;">
+            <i data-lucide="map"></i>
+            <span>Current Trip</span>
+          </a>
+        </li>
+      </ul>
+      
+      <div class="user-profile">
+        <div class="avatar">U</div>
+        <div class="user-info">
+          <p class="name">Guest Explorer</p>
+          <p class="role">Offline Mode</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mobile Navigation Bar -->
+    <nav class="mobile-nav">
+      <a href="#" class="mobile-nav-item active" id="m-nav-dash" onclick="app.showView('dashboard'); return false;">
+        <i data-lucide="layout-dashboard"></i>
+        <span>Dashboard</span>
+      </a>
+      <a href="#" class="mobile-nav-item" id="m-nav-create" onclick="app.openWizard(); return false;">
+        <i data-lucide="plus-circle"></i>
+        <span>New Trip</span>
+      </a>
+      <a href="#" class="mobile-nav-item" id="m-nav-active" style="display: none;" onclick="app.showView('trip-detail'); return false;">
+        <i data-lucide="map"></i>
+        <span>Trip</span>
+      </a>
+    </nav>
+
+    <!-- Main Workspace -->
+    <main>
+      
+      <!-- VIEW: DASHBOARD (Landing) -->
+      <section id="view-dashboard" class="view-section active">
+        <div class="header-banner">
+          <div class="welcome-msg">
+            <h1>Where to next?</h1>
+            <p>Design, track, and share personalized AI itineraries in seconds.</p>
+          </div>
+          <button class="btn btn-primary" onclick="app.openWizard()">
+            <i data-lucide="sparkles"></i> Create a Trip
+          </button>
+        </div>
+
+        <!-- Global Stats Grid -->
+        <div class="stats-grid">
+          <div class="stat-card glass">
+            <div class="stat-icon primary">
+              <i data-lucide="globe"></i>
+            </div>
+            <div>
+              <p class="stat-label">Planned Journeys</p>
+              <h3 class="stat-value" id="stats-total-trips">0</h3>
+            </div>
+          </div>
+          <div class="stat-card glass">
+            <div class="stat-icon secondary">
+              <i data-lucide="wallet"></i>
+            </div>
+            <div>
+              <p class="stat-label">Total Allocated Budget</p>
+              <h3 class="stat-value" id="stats-total-budget">$0</h3>
+            </div>
+          </div>
+          <div class="stat-card glass">
+            <div class="stat-icon accent">
+              <i data-lucide="check-square"></i>
+            </div>
+            <div>
+              <p class="stat-label">Completed Tasks</p>
+              <h3 class="stat-value" id="stats-completed-tasks">0</h3>
+            </div>
+          </div>
+        </div>
+
+        <!-- Trips List -->
+        <div>
+          <h2 class="trips-section-header">Your Trips</h2>
+          <br>
+          <div class="trips-grid" id="trips-grid">
+            <!-- Dynamic trip cards will render here -->
+            <div class="empty-state glass">
+              <div class="empty-icon">
+                <i data-lucide="map-pin"></i>
+              </div>
+              <h3>No trips scheduled yet</h3>
+              <p>Generate a customized, day-by-day roadmap using our smart generator.</p>
+              <button class="btn btn-primary" onclick="app.openWizard()">
+                <i data-lucide="sparkles"></i> Let's Get Started
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: TRIP DETAIL -->
+      <section id="view-trip-detail" class="view-section">
+        <!-- Trip Summary Header -->
+        <div class="trip-header glass" id="trip-header-card">
+          <div class="trip-header-bg" id="trip-header-bg"></div>
+          <div class="trip-header-content">
+            <div class="trip-title-area">
+              <h2 id="trip-detail-name">Tokyo, Japan</h2>
+              <div class="trip-meta-row">
+                <span class="trip-meta-item">
+                  <i data-lucide="calendar"></i> <span id="trip-detail-dates">Oct 12 - Oct 15</span>
+                </span>
+                <span class="trip-meta-item">
+                  <i data-lucide="coins"></i> <span id="trip-detail-budget-tier">Moderate Budget</span>
+                </span>
+                <span class="trip-meta-item">
+                  <i data-lucide="users"></i> <span id="trip-detail-collaborators-count">2 Collaborators</span>
+                </span>
+              </div>
+            </div>
+            
+            <div class="trip-actions">
+              <button class="btn btn-secondary" onclick="app.shareTrip()">
+                <i data-lucide="share-2"></i> Share Link
+              </button>
+              <button class="btn btn-danger" onclick="app.deleteCurrentTrip()">
+                <i data-lucide="trash-2"></i> Delete Trip
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Trip Workspace Tabs -->
+        <div class="tab-navigation">
+          <button class="tab-btn active" onclick="app.switchTab('itinerary', this)">
+            <i data-lucide="calendar-days"></i> Itinerary
+          </button>
+          <button class="tab-btn" onclick="app.switchTab('map', this)">
+            <i data-lucide="map-pinned"></i> Interactive Map
+          </button>
+          <button class="tab-btn" onclick="app.switchTab('expenses', this)">
+            <i data-lucide="banknote"></i> Expenses
+          </button>
+          <button class="tab-btn" onclick="app.switchTab('weather', this)">
+            <i data-lucide="cloud-sun"></i> Weather
+          </button>
+          <button class="tab-btn" onclick="app.switchTab('packing', this)">
+            <i data-lucide="luggage"></i> Packing List
+          </button>
+          <button class="tab-btn" onclick="app.switchTab('collaboration', this)">
+            <i data-lucide="messages-square"></i> Collaboration
+          </button>
+        </div>
+
+        <!-- TAB CONTENT: ITINERARY -->
+        <div id="tab-itinerary" class="trip-tab-content active">
+          <div class="itinerary-layout">
+            <div class="day-selector-list" id="itinerary-day-selector">
+              <!-- Dynamically populated buttons Day 1, Day 2 etc. -->
+            </div>
+            <div>
+              <div class="timeline-container" id="itinerary-timeline-container">
+                <!-- Dynamically populated day timeline events -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB CONTENT: MAP -->
+        <div id="tab-map" class="trip-tab-content">
+          <div class="map-layout glass">
+            <div id="leaflet-map"></div>
+          </div>
+        </div>
+
+        <!-- TAB CONTENT: EXPENSES -->
+        <div id="tab-expenses" class="trip-tab-content">
+          <div class="expenses-grid">
+            <div class="expense-chart-panel glass">
+              <h3>Budget Allocation</h3>
+              <div class="chart-svg-container">
+                <svg class="donut-chart-svg" viewBox="0 0 42 42" id="expense-svg-chart">
+                  <!-- Segments rendered in JS -->
+                </svg>
+                <div class="chart-center-text">
+                  <p class="center-total" id="expense-spent-value">$0</p>
+                  <p class="center-label">Spent / <span id="expense-budget-value">$0</span></p>
+                </div>
+              </div>
+              <div class="budget-bar-container">
+                <div class="budget-progress-bar" id="expense-budget-bar"></div>
+              </div>
+              <div class="chart-legend" id="expense-chart-legend">
+                <!-- Legend list -->
+              </div>
+            </div>
+            
+            <div class="expenses-list-panel">
+              <div class="glass" style="padding: 1.5rem; border-radius: var(--radius-xl);">
+                <h3 style="margin-bottom: 1rem;">Log Expense</h3>
+                <form id="expense-form" style="display: flex; flex-direction: column; gap: 0.85rem;" onsubmit="app.addExpense(event)">
+                  <div class="form-group">
+                    <label class="form-label" for="exp-title">Description</label>
+                    <input class="form-input" type="text" id="exp-title" placeholder="e.g. Ramen Lunch" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="exp-amount">Amount ($)</label>
+                    <input class="form-input" type="number" step="0.01" id="exp-amount" placeholder="e.g. 15.00" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="exp-category">Category</label>
+                    <select class="form-input" id="exp-category" style="background: var(--bg-tertiary);" required>
+                      <option value="stay">Accommodation</option>
+                      <option value="food" selected>Food & Dining</option>
+                      <option value="transport">Transport</option>
+                      <option value="activities">Activities & Sightseeing</option>
+                      <option value="shopping">Shopping</option>
+                      <option value="other">Miscellaneous</option>
+                    </select>
+                  </div>
+                  <button type="submit" class="btn btn-primary" style="margin-top: 0.5rem;">
+                    <i data-lucide="plus"></i> Add Item
+                  </button>
+                </form>
+              </div>
+
+              <div class="glass" style="padding: 1.5rem; border-radius: var(--radius-xl); flex: 1;">
+                <h3 style="margin-bottom: 1rem;">Recent Transactions</h3>
+                <div class="expense-list-items" id="expense-list-items">
+                  <!-- Dynamic transaction elements -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB CONTENT: WEATHER -->
+        <div id="tab-weather" class="trip-tab-content">
+          <h3 style="margin-bottom: 1rem;">5-Day Destination Forecast</h3>
+          <div class="weather-forecast-grid" id="weather-grid">
+            <!-- Dynamic weather cards -->
+          </div>
+          <div class="weather-info-banner glass" id="weather-banner">
+            <div class="weather-banner-icon">
+              <i data-lucide="info"></i>
+            </div>
+            <div class="weather-banner-text">
+              <h4 id="weather-banner-title">Weather Report</h4>
+              <p id="weather-banner-desc">Analyzing real-time weather conditions to recommend packing items...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB CONTENT: PACKING -->
+        <div id="tab-packing" class="trip-tab-content">
+          <div class="checklist-layout">
+            <div class="checklist-categories-list" id="checklist-category-sidebar">
+              <!-- Category list items -->
+            </div>
+            <div class="glass" style="padding: 2rem; border-radius: var(--radius-xl);">
+              <div class="checklist-items-header">
+                <h3 id="checklist-active-category-title">Clothing</h3>
+                <span class="checklist-progress-text" id="checklist-progress-text">0 / 0 items checked</span>
+              </div>
+              <br>
+              
+              <!-- Add Custom Item Form -->
+              <form id="checklist-add-form" style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;" onsubmit="app.addChecklistItem(event)">
+                <input class="form-input" type="text" id="checklist-new-item" placeholder="Add custom item..." style="flex: 1;" required>
+                <button type="submit" class="btn btn-secondary">
+                  <i data-lucide="plus"></i> Add
+                </button>
+              </form>
+
+              <div class="checklist-items-list" id="checklist-items-list">
+                <!-- Checkbox items -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB CONTENT: COLLABORATION -->
+        <div id="tab-collaboration" class="trip-tab-content">
+          <div class="collab-grid">
+            <div class="collab-members-panel glass" style="padding: 1.5rem; border-radius: var(--radius-xl);">
+              <h3>Trip Crew</h3>
+              <br>
+              <div id="collab-members-list" style="display: flex; flex-direction: column; gap: 0.75rem;">
+                <!-- Crew members list -->
+              </div>
+            </div>
+            <div class="glass-container" style="display: flex; flex-direction: column; flex: 1;">
+              <div class="collab-messages-panel">
+                <div class="collab-messages-box" id="collab-messages-box">
+                  <!-- Simulated message strings -->
+                </div>
+                <form class="collab-input-row" onsubmit="app.sendChatMessage(event)">
+                  <input class="collab-input" type="text" id="collab-msg-input" placeholder="Type a message or suggest activities..." required>
+                  <button type="submit" class="collab-send-btn">
+                    <i data-lucide="send"></i>
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="offline-sync-banner">
+          <div class="sync-dot"></div>
+          <span>Trips saved locally</span>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- MODAL: TRIP WIZARD -->
+  <div class="modal-overlay" id="wizard-modal">
+    <div class="modal-card glass">
+      <div class="modal-header">
+        <h3 id="wizard-title">New Journey Plan</h3>
+        <button class="modal-close" onclick="app.closeWizard()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="step-indicator">
+          <div class="indicator-bar active" id="indicator-step-1"></div>
+          <div class="indicator-bar" id="indicator-step-2"></div>
+        </div>
+
+        <!-- Step 1: Destination & Dates -->
+        <div class="wizard-step active" id="step-destination">
+          <div class="form-group">
+            <label class="form-label" for="wiz-dest">Where are you exploring?</label>
+            <input class="form-input" type="text" id="wiz-dest" placeholder="e.g. Tokyo, Paris, Rome, Bali..." required>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="form-group">
+              <label class="form-label" for="wiz-start">Start Date</label>
+              <input class="form-input" type="date" id="wiz-start" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="wiz-end">End Date</label>
+              <input class="form-input" type="date" id="wiz-end" required>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2: Preferences -->
+        <div class="wizard-step" id="step-preferences">
+          <div class="form-group">
+            <label class="form-label">Select Budget Range</label>
+            <div class="options-grid">
+              <div class="option-card glass-interactive" data-budget="backpacker" onclick="app.selectBudget('backpacker', this)">
+                <i data-lucide="leaf"></i>
+                <strong>Backpacker</strong>
+                <span style="font-size: 0.75rem; color: var(--text-secondary);">$ (Low Cost)</span>
+              </div>
+              <div class="option-card glass-interactive selected" data-budget="moderate" onclick="app.selectBudget('moderate', this)">
+                <i data-lucide="compass"></i>
+                <strong>Moderate</strong>
+                <span style="font-size: 0.75rem; color: var(--text-secondary);">$$ (Mid Range)</span>
+              </div>
+              <div class="option-card glass-interactive" data-budget="luxury" onclick="app.selectBudget('luxury', this)">
+                <i data-lucide="gem"></i>
+                <strong>Luxury</strong>
+                <span style="font-size: 0.75rem; color: var(--text-secondary);">$$$ (Premium)</span>
+              </div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Core Interests (Select multiple)</label>
+            <div class="interests-grid">
+              <div class="interest-tag" data-interest="culture" onclick="app.toggleInterest('culture', this)">Culture</div>
+              <div class="interest-tag" data-interest="food" onclick="app.toggleInterest('food', this)">Food</div>
+              <div class="interest-tag" data-interest="adventure" onclick="app.toggleInterest('adventure', this)">Adventure</div>
+              <div class="interest-tag" data-interest="nature" onclick="app.toggleInterest('nature', this)">Nature</div>
+              <div class="interest-tag" data-interest="shopping" onclick="app.toggleInterest('shopping', this)">Shopping</div>
+              <div class="interest-tag" data-interest="relaxation" onclick="app.toggleInterest('relaxation', this)">Relaxation</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3: Loading AI generation -->
+        <div class="wizard-step" id="step-generating">
+          <div class="ai-loader">
+            <div class="ai-icon-pulse">
+              <i data-lucide="sparkles"></i>
+            </div>
+            <h3>Generating Itinerary...</h3>
+            <p style="color: var(--text-secondary); font-size: 0.9rem;">Our AI is structuring your personalized daily schedules, weather predictions, packing lists, and routes.</p>
+            <div class="ai-log" id="ai-log-terminal">
+              <!-- Logs loaded dynamically -->
+            </div>
+          </div>
+        </div>
+
+      </div>
+      <div class="wizard-footer" id="wizard-footer-panel">
+        <button class="btn btn-secondary" id="wiz-prev-btn" onclick="app.prevStep()" style="visibility: hidden;">Back</button>
+        <button class="btn btn-primary" id="wiz-next-btn" onclick="app.nextStep()">Next <i data-lucide="arrow-right"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SHARED POPUP / NOTIFICATION -->
+  <div class="modal-overlay" id="share-modal">
+    <div class="modal-card glass" style="max-width: 440px;">
+      <div class="modal-header">
+        <h3>Share Your Journey</h3>
+        <button class="modal-close" onclick="app.closeShareModal()">&times;</button>
+      </div>
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 1rem;">
+        <p style="font-size: 0.9rem; color: var(--text-secondary);">Anyone with this link can view this exact itinerary, weather forecast, checklist, and expense logs in real-time. No login required!</p>
+        <div class="form-group">
+          <label class="form-label">Co-Traveler Share Link</label>
+          <div class="share-link-input-group">
+            <input class="form-input" type="text" id="share-link-input" readonly style="flex: 1; font-size: 0.85rem;">
+            <button class="btn btn-primary" onclick="app.copyShareLink()">
+              <i data-lucide="copy"></i> Copy
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaflet Map JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <!-- Application Logic (ES6 Modules) -->
+  <script type="module" src="js/app.js"></script>
+
+</body>
+</html>
